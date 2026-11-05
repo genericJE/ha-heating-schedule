@@ -308,6 +308,19 @@ const formatTemp = (v, step) => {
   const dp = (step && step < 1) ? 1 : 0;
   return `${n.toFixed(dp)} °C`;
 };
+// Display name of an entity: device name followed by entity name, the way
+// Home Assistant's own cards compose it. `hass.formatEntityName` exists since
+// HA 2026.4; `friendly_name` is the fallback for older cores and is planned
+// for deprecation.
+const entityName = (hass, stateObj) => {
+  if (!stateObj) return '';
+  if (typeof hass?.formatEntityName === 'function') {
+    const name = hass.formatEntityName(stateObj, [{ type: 'device' }, { type: 'entity' }], { separator: ' ' });
+    if (name) return name;
+  }
+  return stateObj.attributes?.friendly_name || '';
+};
+
 const inWindow = (s, e, n) => {
   if (s === e) return false;
   if (s < e) return n >= s && n < e;
@@ -647,7 +660,7 @@ class HeatingWindowSliderCard extends HTMLElement {
     const anyActive = windows.some(w => inWindow(w.start, w.end, now));
     const climate = this._config.climate_entity ? this._hass.states[this._config.climate_entity] : null;
 
-    this._els.name.textContent = this._config.name || (this._hass.states[this._config.windows_entity]?.attributes?.friendly_name) || 'Heating schedule';
+    this._els.name.textContent = this._config.name || entityName(this._hass, this._hass.states[this._config.windows_entity]) || 'Heating schedule';
 
     const tempState = this._config.current_temp_entity ? this._hass.states[this._config.current_temp_entity] : null;
     const subtitleParts = [];
