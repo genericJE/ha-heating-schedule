@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here. Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [0.2.2] - 2026-11-05
+
+Home Assistant 2026.11 readiness. Scheduling behaviour is unchanged.
+
+### Changed
+
+- The card composes its fallback title with the frontend's `formatEntityName` helper (Home Assistant 2026.4 and later) and only falls back to `friendly_name`, which Home Assistant plans to deprecate. Cards with a `name` are unaffected.
+- All entities opt in to in-place entity ID changes (Home Assistant 2026.11). Renaming one no longer goes through the remove and re-add fallback that Home Assistant drops in 2027.11.
+- The manifest declares the `climate.thermostats_heating` category for the new Marketplace.
+
 ## [0.2.1] - 2026-10-24
 
 The card gains a heat/off toggle. Scheduling behaviour is unchanged.
