@@ -1,6 +1,7 @@
 {
   "domain": "heating_schedule",
   "name": "Heating Schedule",
+  "categories": ["climate.thermostats_heating"],
   "codeowners": ["@genericJE"],
   "config_flow": true,
   "dependencies": ["http"],
