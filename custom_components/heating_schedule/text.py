@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from homeassistant.components.text import TextEntity, TextMode
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
@@ -84,6 +84,17 @@ class HeatingWindowsText(HeatingScheduleRoomEntity, TextEntity, RestoreEntity):
         # translated name ("Windows" → text.windows, collides across rooms).
         # Anchor it on the room slug so each room gets text.<slug>_windows.
         return f"{self._slug}_windows"
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt in to in-place entity_id changes (HA 2026.11+).
+
+        Nothing in this entity is keyed on its own entity_id. Without the
+        hook HA removes and re-adds it on a rename, a fallback that is
+        dropped in 2027.11. It has to sit on the class that defines
+        async_added_to_hass; a shared base class would not count.
+        """
+        super().async_entity_id_changed(old_entity_id)  # pyright: ignore[reportAttributeAccessIssue]
 
     async def async_added_to_hass(self) -> None:
         """Restore last known value or fall back to the configured default."""

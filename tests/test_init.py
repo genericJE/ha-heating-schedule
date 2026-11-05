@@ -8,6 +8,7 @@ from datetime import timedelta
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_OFF
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -163,3 +164,35 @@ async def test_skip_when_climate_off(hass: HomeAssistant, climate_calls: list[Se
 
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_renamed_entities_keep_their_state(hass: HomeAssistant) -> None:
+    """An entity_id change leaves the entity working with its value intact.
+
+    HA 2026.11 changes the id in place for entities that implement
+    ``async_entity_id_changed``; older cores remove the entity and add it again.
+    """
+    hass.states.async_set("climate.bedroom", "heat", {"temperature": 20.0})
+
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    registry = er.async_get(hass)
+    for old in (
+        "number.bedroom_comfort",
+        "number.heating_schedule_setback",
+        "switch.heating_schedule_pause",
+        "text.bedroom_windows",
+    ):
+        new = f"{old}_renamed"
+        before = hass.states.get(old)
+        assert before is not None
+        registry.async_update_entity(old, new_entity_id=new)
+        await hass.async_block_till_done()
+
+        assert hass.states.get(old) is None
+        after = hass.states.get(new)
+        assert after is not None
+        assert after.state == before.state

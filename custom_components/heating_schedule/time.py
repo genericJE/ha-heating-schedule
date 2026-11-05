@@ -114,6 +114,17 @@ class HeatingWindowEdgeTime(HeatingScheduleRoomEntity, TimeEntity):
     def available(self) -> bool:
         return self._window_idx < len(self._read_windows())
 
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt in to in-place entity_id changes (HA 2026.11+).
+
+        Nothing in this entity is keyed on its own entity_id. Without the
+        hook HA removes and re-adds it on a rename, a fallback that is
+        dropped in 2027.11. It has to sit on the class that defines
+        async_added_to_hass; a shared base class would not count.
+        """
+        super().async_entity_id_changed(old_entity_id)  # pyright: ignore[reportAttributeAccessIssue]
+
     async def async_added_to_hass(self) -> None:
         # Re-push our state whenever the backing text JSON changes (card drag,
         # window_count resize, restore). Without this the cached state stays

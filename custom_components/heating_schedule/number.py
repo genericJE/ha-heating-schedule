@@ -91,6 +91,17 @@ class HeatingComfortNumber(HeatingScheduleRoomEntity, NumberEntity, RestoreEntit
         # the "Comfort" translation gets rendered.
         return "comfort"
 
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt in to in-place entity_id changes (HA 2026.11+).
+
+        Nothing in this entity is keyed on its own entity_id. Without the
+        hook HA removes and re-adds it on a rename, a fallback that is
+        dropped in 2027.11. It has to sit on the class that defines
+        async_added_to_hass; a shared base class would not count.
+        """
+        super().async_entity_id_changed(old_entity_id)  # pyright: ignore[reportAttributeAccessIssue]
+
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         last = await self.async_get_last_state()
@@ -153,6 +164,17 @@ class HeatingWindowCountNumber(HeatingScheduleRoomEntity, NumberEntity):
             return None
         count = len(parse_windows(state.state))
         return count or None
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt in to in-place entity_id changes (HA 2026.11+).
+
+        Nothing in this entity is keyed on its own entity_id. Without the
+        hook HA removes and re-adds it on a rename, a fallback that is
+        dropped in 2027.11. It has to sit on the class that defines
+        async_added_to_hass; a shared base class would not count.
+        """
+        super().async_entity_id_changed(old_entity_id)  # pyright: ignore[reportAttributeAccessIssue]
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -220,6 +242,17 @@ class HeatingSetbackNumber(NumberEntity, RestoreEntity):
         # has_entity_name entities, so return just the suffix. Result:
         # number.heating_schedule_setback regardless of translation.
         return SETBACK_UNIQUE_SUFFIX
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt in to in-place entity_id changes (HA 2026.11+).
+
+        Nothing in this entity is keyed on its own entity_id. Without the
+        hook HA removes and re-adds it on a rename, a fallback that is
+        dropped in 2027.11. It has to sit on the class that defines
+        async_added_to_hass; a shared base class would not count.
+        """
+        super().async_entity_id_changed(old_entity_id)  # pyright: ignore[reportAttributeAccessIssue]
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()

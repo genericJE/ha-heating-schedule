@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
@@ -44,6 +44,17 @@ class HeatingSchedulePauseSwitch(SwitchEntity, RestoreEntity):
         self._attr_unique_id = f"{entry.entry_id}_{PAUSE_UNIQUE_SUFFIX}"
         self._attr_is_on = False
         self._attr_device_info = hub_device_info(entry)
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Opt in to in-place entity_id changes (HA 2026.11+).
+
+        Nothing in this entity is keyed on its own entity_id. Without the
+        hook HA removes and re-adds it on a rename, a fallback that is
+        dropped in 2027.11. It has to sit on the class that defines
+        async_added_to_hass; a shared base class would not count.
+        """
+        super().async_entity_id_changed(old_entity_id)  # pyright: ignore[reportAttributeAccessIssue]
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
