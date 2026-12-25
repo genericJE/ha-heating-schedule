@@ -85,6 +85,9 @@ class HeatingScheduleController:
         self._pause_entity: str | None = None
         self._setback_entity: str | None = None
         self._pause_sync = _PauseSync(hass)
+        # True while the pause-edge setback push is still waiting out
+        # PAUSE_SNAPSHOT_DELAY_SECONDS; the paused tick stays out of its way.
+        self._snapshot_delay_pending = False
 
     def _resolve_pause_switch(self) -> str | None:
         """Look up the integration's own pause switch via the registry."""
@@ -214,6 +217,14 @@ class HeatingScheduleController:
 
     @callback
     def _on_tick(self, _now: datetime) -> None:
+        if self._is_paused():
+            # The pause edge pushes setback once and skips a room that is
+            # off or has a window open right then. Re-apply every minute so
+            # that room drops to setback once it is writable again, instead
+            # of holding its comfort target for the rest of the pause.
+            if not self._snapshot_delay_pending:
+                self.hass.async_create_task(self._apply_setback_all())
+            return
         self.hass.async_create_task(self._evaluate_all())
 
     @callback
@@ -323,13 +334,18 @@ class HeatingScheduleController:
 
     async def _apply_setback_all_after_snapshot(self) -> None:
         """Let a peer automation snapshot pre-pause state, then push setback."""
-        await asyncio.sleep(PAUSE_SNAPSHOT_DELAY_SECONDS)
+        self._snapshot_delay_pending = True
+        try:
+            await asyncio.sleep(PAUSE_SNAPSHOT_DELAY_SECONDS)
+        finally:
+            self._snapshot_delay_pending = False
         await self._apply_setback_all()
 
     async def _apply_setback_all(self) -> None:
         """Push every room's climate entity to the setback temperature.
 
-        Used when the pause switch flips on. Honors the same idempotent
+        Used when the pause switch flips on and on every tick while it
+        stays on. Honors the same idempotent
         guard as the normal evaluation path so rooms already at setback
         stay quiet.
         """

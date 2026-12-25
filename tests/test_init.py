@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from datetime import timedelta
 
+import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_OFF
 from homeassistant.core import HomeAssistant, ServiceCall
@@ -15,6 +16,7 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
+from custom_components.heating_schedule import schedule
 from custom_components.heating_schedule.const import (
     CONF_CLIMATE_ENTITY,
     CONF_COMFORT_DEFAULT,
@@ -196,3 +198,40 @@ async def test_renamed_entities_keep_their_state(hass: HomeAssistant) -> None:
         after = hass.states.get(new)
         assert after is not None
         assert after.state == before.state
+
+
+async def test_setback_reapplied_while_paused(
+    hass: HomeAssistant,
+    climate_calls: list[ServiceCall],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A room skipped on the pause edge gets setback once it is writable.
+
+    The pause edge pushes setback once and skips a room whose window is
+    open. Without the per-minute re-apply that room kept its comfort target
+    for the whole pause after the window closed.
+    """
+    # No pause-edge delay, so that push has run (and skipped the room)
+    # before the window closes and cannot be mistaken for the re-apply.
+    monkeypatch.setattr(schedule, "PAUSE_SNAPSHOT_DELAY_SECONDS", 0)
+    hass.states.async_set("climate.bedroom", "heat", {"temperature": 20.0, "window_open": True})
+
+    entry = _make_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    await hass.services.async_call(
+        "switch", "turn_on", {"entity_id": "switch.heating_schedule_pause"}, blocking=True
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert climate_calls == []
+
+    hass.states.async_set("climate.bedroom", "heat", {"temperature": 20.0, "window_open": False})
+    await _fire_tick(hass)
+
+    assert [c.data["temperature"] for c in climate_calls] == [DEFAULT_SETBACK]
+    assert climate_calls[0].data["entity_id"] == "climate.bedroom"
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
