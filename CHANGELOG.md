@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Versioning follows [Semantic Versioning](https://semver.org/).
 
+## [0.2.3] - 2026-12-25
+
+### Fixed
+
+- Setback is re-applied every minute while the schedule is paused. Before, it was pushed once when the pause began, and a room that was off or had a window open at that moment was skipped for good: closing the window afterwards left the room at its comfort target for the rest of the pause. A setback change made during a pause now also reaches the rooms within a minute.
+
 ## [0.2.2] - 2026-11-05
 
 Home Assistant 2026.11 readiness. Scheduling behaviour is unchanged.
@@ -84,6 +90,8 @@ First public release. HACS submission pending.
 - Home Assistant 2024.4 or later.
 - One `climate` entity per room that accepts `set_temperature`.
 
+[0.2.3]: https://github.com/genericJE/ha-heating-schedule/releases/tag/v0.2.3
+[0.2.2]: https://github.com/genericJE/ha-heating-schedule/releases/tag/v0.2.2
 [0.2.1]: https://github.com/genericJE/ha-heating-schedule/releases/tag/v0.2.1
 [0.2.0]: https://github.com/genericJE/ha-heating-schedule/releases/tag/v0.2.0
 [0.1.1]: https://github.com/genericJE/ha-heating-schedule/releases/tag/v0.1.1
